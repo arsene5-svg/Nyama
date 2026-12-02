@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Mon espace — NYAMA{% endblock %}
+{% block content %}
+<section class="dashboard-hero"><div class="container"><span class="eyebrow">Votre espace NYAMA</span><h1>Bonjour, {{ current_user.name.split(' ')[0] }}<span class="brand-dot">.</span></h1><p>Bienvenue dans votre espace {{ {'customer': 'convive', 'restaurateur': 'restaurateur', 'admin': 'administrateur'}.get(current_user.role, '') }}.</p></div></section>
+<section class="section container dashboard-content">
+  <details class="management-details profile-edit">
+    <summary>Gérer mon compte</summary>
+    <form method="post" action="{{ url_for('dashboard.update_profile') }}" class="form-grid details-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-field form-field-wide"><label for="profile-name">Nom</label><input id="profile-name" name="name" required maxlength="100" value="{{ current_user.name }}"></div>
+      <div class="form-field"><label for="current-password">Mot de passe actuel</label><input id="current-password" name="current_password" type="password" autocomplete="current-password"></div>
+      <div class="form-field"><label for="new-password">Nouveau mot de passe (facultatif)</label><input id="new-password" name="new_password" type="password" minlength="8" maxlength="256" autocomplete="new-password"></div>
+      <div class="form-field-wide"><button class="button button-secondary" type="submit">Enregistrer mon compte</button></div>
+    </form>
+  </details>
+
+  {% if current_user.role == 'customer' %}
+    <div class="section-heading"><div><span class="eyebrow">Votre carnet</span><h2>Mes avis</h2></div><a class="button button-secondary" href="{{ url_for('restaurants.index') }}">Découvrir des restaurants</a></div>
+    <div class="dashboard-list">
+      {% for review in reviews %}
+        <article class="dashboard-review"><div class="dashboard-review-main"><span class="review-stars">{{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</span><h3><a href="{{ url_for('restaurants.detail', restaurant_id=review.restaurant_id) }}">{{ review.restaurant.name }}</a></h3><p>{{ review.comment }}</p><small>{{ review.created_at.strftime('%d/%m/%Y') if review.created_at else '' }}</small></div><form method="post" action="{{ url_for('restaurants.delete_review', review_id=review.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit" data-confirm="Supprimer cet avis ?">Supprimer</button></form></article>
+      {% else %}
+        <div class="empty-state"><span class="empty-icon">✳</span><h3>Votre carnet est encore vide</h3><p>Visitez une adresse et partagez votre première impression.</p><a class="button button-primary" href="{{ url_for('restaurants.index') }}">Explorer les adresses</a></div>
+      {% endfor %}
+    </div>
+
+  {% elif current_user.role == 'restaurateur' %}
+    {% if not restaurants %}
+      <div class="dashboard-card form-card"><span class="eyebrow">Votre établissement</span><h2>Présentez votre adresse</h2><p class="muted">Ajoutez les informations de base. Vous pourrez ensuite compléter votre menu.</p>
+        <form method="post" action="{{ url_for('dashboard.create_restaurant') }}" class="form-grid">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-field"><label for="name">Nom de l'établissement</label><input id="name" name="name" required maxlength="140"></div>
+          <div class="form-field"><label for="cuisine">Type de cuisine</label><input id="cuisine" name="cuisine" required maxlength="80" placeholder="Ex. Cuisine africaine"></div>
+          <div class="form-field"><label for="address">Adresse</label><input id="address" name="address" required maxlength="255"></div>
+          <div class="form-field"><label for="phone">Téléphone</label><input id="phone" name="phone" type="tel" maxlength="40"></div>
+          <div class="form-field form-field-wide"><label for="description">Description</label><textarea id="description" name="description" rows="3"></textarea></div>
+          <div class="form-field form-field-wide"><label for="cover_image">Image de couverture (URL facultative)</label><input id="cover_image" name="cover_image" type="url" placeholder="https://…"></div>
+          <div class="form-field-wide"><button class="button button-primary" type="submit">Créer mon établissement</button></div>
+        </form>
+      </div>
+    {% else %}
+      <div class="section-heading"><div><span class="eyebrow">Espace professionnel</span><h2>Gérez votre établissement</h2></div><span class="dashboard-status">● En ligne sur NYAMA</span></div>
+      <details class="management-details add-restaurant">
+        <summary>Ajouter un autre établissement</summary>
+        <form method="post" action="{{ url_for('dashboard.create_restaurant') }}" class="form-grid details-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-field"><label for="new-restaurant-name">Nom</label><input id="new-restaurant-name" name="name" required maxlength="140"></div>
+          <div class="form-field"><label for="new-restaurant-cuisine">Cuisine</label><input id="new-restaurant-cuisine" name="cuisine" required maxlength="80"></div>
+          <div class="form-field"><label for="new-restaurant-address">Adresse</label><input id="new-restaurant-address" name="address" required maxlength="255"></div>
+          <div class="form-field"><label for="new-restaurant-phone">Téléphone</label><input id="new-restaurant-phone" name="phone" type="tel" maxlength="40"></div>
+          <div class="form-field form-field-wide"><label for="new-restaurant-description">Description</label><textarea id="new-restaurant-description" name="description" rows="3"></textarea></div>
+          <div class="form-field form-field-wide"><label for="new-restaurant-image">Image de couverture (URL facultative)</label><input id="new-restaurant-image" name="cover_image" type="url"></div>
+          <div class="form-field-wide"><button class="button button-primary" type="submit">Créer l'établissement</button></div>
+        </form>
+      </details>
+      {% for restaurant in restaurants %}
+        <div class="dashboard-card restaurant-management">
+          <div class="management-heading"><div><span class="eyebrow">{{ restaurant.cuisine }}</span><h2>{{ restaurant.name }}</h2><p>{{ restaurant.address }}</p></div><a class="text-link" href="{{ url_for('restaurants.detail', restaurant_id=restaurant.id) }}">Voir la fiche publique ↗</a></div>
+          <div class="dashboard-stats"><div><strong>{{ restaurant.products|length }}</strong><span>produits au menu</span></div><div><strong>{{ restaurant.reviews|length }}</strong><span>avis clients</span></div><div><strong>★ {{ "%.1f"|format((restaurant.reviews|map(attribute='rating')|sum / restaurant.reviews|length) if restaurant.reviews else 0) }}</strong><span>note moyenne</span></div></div>
+          <details class="management-details"><summary>Modifier les informations</summary>
+            <form method="post" action="{{ url_for('dashboard.update_restaurant', restaurant_id=restaurant.id) }}" class="form-grid details-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="form-field"><label for="restaurant-name-{{ restaurant.id }}">Nom</label><input id="restaurant-name-{{ restaurant.id }}" name="name" required maxlength="140" value="{{ restaurant.name }}"></div>
+              <div class="form-field"><label for="restaurant-cuisine-{{ restaurant.id }}">Cuisine</label><input id="restaurant-cuisine-{{ restaurant.id }}" name="cuisine" required maxlength="80" value="{{ restaurant.cuisine }}"></div>
+              <div class="form-field"><label for="restaurant-address-{{ restaurant.id }}">Adresse</label><input id="restaurant-address-{{ restaurant.id }}" name="address" required maxlength="255" value="{{ restaurant.address }}"></div>
+              <div class="form-field"><label for="restaurant-phone-{{ restaurant.id }}">Téléphone</label><input id="restaurant-phone-{{ restaurant.id }}" name="phone" maxlength="40" value="{{ restaurant.phone }}"></div>
+              <div class="form-field form-field-wide"><label for="restaurant-description-{{ restaurant.id }}">Description</label><textarea id="restaurant-description-{{ restaurant.id }}" name="description" rows="3">{{ restaurant.description }}</textarea></div>
+              <div class="form-field form-field-wide"><label for="restaurant-image-{{ restaurant.id }}">Image de couverture (URL)</label><input id="restaurant-image-{{ restaurant.id }}" name="cover_image" type="url" value="{{ restaurant.cover_image }}"></div>
+              <div class="form-field-wide"><button class="button button-secondary" type="submit">Enregistrer les modifications</button></div>
+            </form>
+          </details>
+
+          <div class="management-section">
+            <div class="management-subheading"><div><span class="eyebrow">La carte</span><h3>Produits et menus</h3></div></div>
+            <form method="post" action="{{ url_for('products.create', restaurant_id=restaurant.id) }}" class="product-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="form-field"><label for="product-name-{{ restaurant.id }}">Nom du plat</label><input id="product-name-{{ restaurant.id }}" name="name" required maxlength="140" placeholder="Ex. Poulet braisé"></div>
+              <div class="form-field"><label for="product-category-{{ restaurant.id }}">Catégorie</label><input id="product-category-{{ restaurant.id }}" name="category" maxlength="80" value="Menu"></div>
+              <div class="form-field"><label for="product-price-{{ restaurant.id }}">Prix (€)</label><input id="product-price-{{ restaurant.id }}" name="price" type="number" min="0" step="0.01" required></div>
+              <div class="form-field form-field-wide"><label for="product-description-{{ restaurant.id }}">Description</label><input id="product-description-{{ restaurant.id }}" name="description" placeholder="Quelques mots sur le plat"></div>
+              <button class="button button-primary" type="submit">Ajouter</button>
+            </form>
+            <div class="product-list">
+              {% for product in restaurant.products|sort(attribute='name') %}
+                <div class="product-row"><div><strong>{{ product.name }}</strong><span>{{ product.category }} · {{ "%.2f"|format(product.price) }} €{% if not product.is_available %} · Indisponible{% endif %}</span></div><div class="product-actions"><details class="product-edit"><summary class="text-button">Modifier</summary><form method="post" action="{{ url_for('products.update', product_id=product.id) }}" class="product-edit-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="edit-product-name-{{ product.id }}">Nom</label><input id="edit-product-name-{{ product.id }}" name="name" required maxlength="140" value="{{ product.name }}"><label for="edit-product-category-{{ product.id }}">Catégorie</label><input id="edit-product-category-{{ product.id }}" name="category" maxlength="80" value="{{ product.category }}"><label for="edit-product-price-{{ product.id }}">Prix (€)</label><input id="edit-product-price-{{ product.id }}" name="price" type="number" min="0" step="0.01" required value="{{ product.price }}"><label for="edit-product-description-{{ product.id }}">Description</label><textarea id="edit-product-description-{{ product.id }}" name="description" rows="2">{{ product.description }}</textarea><button class="button button-secondary" type="submit">Enregistrer</button></form></details><form method="post" action="{{ url_for('products.toggle_availability', product_id=product.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">{{ 'Rendre disponible' if not product.is_available else 'Indisponible' }}</button></form><form method="post" action="{{ url_for('products.delete', product_id=product.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button text-danger" type="submit" data-confirm="Supprimer ce produit ?">Supprimer</button></form></div></div>
+              {% else %}<p class="muted">Aucun produit au menu pour le moment.</p>{% endfor %}
+            </div>
+          </div>
+          <div class="management-section"><div class="management-subheading"><div><span class="eyebrow">La communauté</span><h3>Avis des clients</h3></div></div>
+            {% for review in restaurant.reviews|sort(attribute='created_at', reverse=true) %}<article class="review-card owner-review"><div class="review-top"><div class="review-avatar">{{ review.user.name[0]|upper }}</div><div><strong>{{ review.user.name }}</strong><span>{{ review.created_at.strftime('%d/%m/%Y') if review.created_at else '' }}</span></div><span class="review-stars">{{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</span></div><p>{{ review.comment }}</p></article>{% else %}<p class="muted">Les avis de vos clients apparaîtront ici.</p>{% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+  {% elif current_user.role == 'admin' %}
+    <div class="section-heading"><div><span class="eyebrow">Administration</span><h2>Vue d'ensemble</h2></div></div>
+    <div class="dashboard-stats admin-stats"><div><strong>{{ users|length }}</strong><span>comptes</span></div><div><strong>{{ restaurants|length }}</strong><span>établissements</span></div><div><strong>{{ reviews|length }}</strong><span>avis à superviser</span></div></div>
+    <div class="dashboard-card admin-card"><span class="eyebrow">Comptes</span><h2>Gestion des utilisateurs</h2>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Nom</th><th>Courriel</th><th>Rôle</th><th>Enregistré le</th><th></th></tr></thead><tbody>
+      {% for user in users %}<tr><td>{{ user.name }}</td><td>{{ user.email }}</td><td><form method="post" action="{{ url_for('dashboard.update_user_role', user_id=user.id) }}" class="role-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="role" aria-label="Rôle de {{ user.name }}"><option value="customer" {% if user.role == 'customer' %}selected{% endif %}>Client</option><option value="restaurateur" {% if user.role == 'restaurateur' %}selected{% endif %}>Restaurateur</option><option value="admin" {% if user.role == 'admin' %}selected{% endif %}>Admin</option></select><button class="text-button" type="submit">Enregistrer</button></form></td><td>{{ user.created_at.strftime('%d/%m/%Y') if user.created_at else '' }}</td><td></td></tr>{% endfor %}
+      </tbody></table></div>
+    </div>
+    <div class="dashboard-card admin-card"><span class="eyebrow">Établissements</span><h2>Restaurants inscrits</h2>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Établissement</th><th>Restaurateur</th><th>Adresse</th><th>Mise en avant</th></tr></thead><tbody>
+      {% for restaurant in restaurants %}<tr><td><a href="{{ url_for('restaurants.detail', restaurant_id=restaurant.id) }}">{{ restaurant.name }}</a></td><td>{{ restaurant.owner.name }}</td><td>{{ restaurant.address }}</td><td><form method="post" action="{{ url_for('dashboard.toggle_featured', restaurant_id=restaurant.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">{{ 'Retirer de la une' if restaurant.is_featured else 'Mettre à la une' }}</button></form></td></tr>{% else %}<tr><td colspan="4">Aucun établissement inscrit.</td></tr>{% endfor %}
+      </tbody></table></div>
+    </div>
+    <div class="dashboard-card admin-card"><span class="eyebrow">Modération</span><h2>Avis publiés</h2>
+      {% for review in reviews %}<article class="dashboard-review"><div class="dashboard-review-main"><span class="review-stars">{{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</span><h3><a href="{{ url_for('restaurants.detail', restaurant_id=review.restaurant_id) }}">{{ review.restaurant.name }}</a></h3><p>{{ review.comment }}</p><small>Par {{ review.user.name }}</small></div><form method="post" action="{{ url_for('restaurants.delete_review', review_id=review.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button text-danger" type="submit" data-confirm="Supprimer cet avis ?">Modérer / supprimer</button></form></article>{% else %}<p class="muted">Aucun avis à modérer.</p>{% endfor %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

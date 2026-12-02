@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Restaurants à découvrir — NYAMA{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Le carnet d'adresses NYAMA</span>
+    <h1>Des tables à <em>rencontrer.</em></h1>
+    <p>Explorez les établissements qui donnent du goût à votre quartier.</p>
+    <form class="search-bar listing-search" action="{{ url_for('restaurants.index') }}" method="get" role="search">
+      <label class="sr-only" for="restaurant-search">Rechercher un restaurant</label>
+      <span class="search-icon" aria-hidden="true">⌕</span><input id="restaurant-search" type="search" name="q" value="{{ search }}" placeholder="Nom, cuisine, quartier…">
+      <label class="sr-only" for="cuisine-filter">Filtrer par cuisine</label><select id="cuisine-filter" name="cuisine"><option value="">Toutes les cuisines</option>{% for cuisine in cuisines %}<option value="{{ cuisine }}" {% if selected_cuisine == cuisine %}selected{% endif %}>{{ cuisine }}</option>{% endfor %}</select>
+      <button class="button button-primary" type="submit">Rechercher</button>
+    </form>
+  </div>
+</section>
+<section class="section container listing-section">
+  <div class="listing-count"><strong>{{ restaurants|length }}</strong> adresse{% if restaurants|length != 1 %}s{% endif %} à découvrir{% if search %} pour « {{ search }} »{% endif %}</div>
+  <div class="restaurant-grid">
+    {% for restaurant in restaurants %}
+      <article class="restaurant-card">
+        <a class="restaurant-photo {% if not restaurant.cover_image %}photo-placeholder{% endif %}" href="{{ url_for('restaurants.detail', restaurant_id=restaurant.id) }}" {% if restaurant.cover_image %}style="background-image: url('{{ restaurant.cover_image }}')"{% endif %} aria-label="Voir {{ restaurant.name }}">
+          <span class="photo-decoration" aria-hidden="true">✳</span>{% if restaurant.is_featured %}<span class="photo-badge">À la une</span>{% endif %}
+        </a>
+        <div class="restaurant-card-body">
+          <div class="card-title-row"><h2><a href="{{ url_for('restaurants.detail', restaurant_id=restaurant.id) }}">{{ restaurant.name }}</a></h2><span class="rating-pill">★ {{ "%.1f"|format((restaurant.reviews|map(attribute='rating')|sum / restaurant.reviews|length) if restaurant.reviews else 0) }}</span></div>
+          <p class="restaurant-meta">{{ restaurant.cuisine }} <span>·</span> {{ restaurant.address }}</p>
+          {% if restaurant.description %}<p class="card-description">{{ restaurant.description|truncate(115) }}</p>{% endif %}
+          <a class="card-link" href="{{ url_for('restaurants.detail', restaurant_id=restaurant.id) }}">Voir la fiche <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+    {% else %}
+      <div class="empty-state"><span class="empty-icon">⌕</span><h2>Aucun restaurant trouvé</h2><p>Essayez un autre nom, une autre cuisine ou effacez les filtres.</p><a class="button button-secondary" href="{{ url_for('restaurants.index') }}">Réinitialiser la recherche</a></div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

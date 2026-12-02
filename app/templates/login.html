@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Connexion — NYAMA{% endblock %}
+{% block content %}
+<section class="auth-section container">
+  <div class="auth-aside"><span class="eyebrow">Ravi de vous retrouver</span><h1>Les bonnes adresses vous attendent.</h1><p>Connectez-vous pour retrouver vos avis et continuer à explorer.</p><span class="auth-aside-mark" aria-hidden="true">✳</span></div>
+  <div class="auth-card">
+    <span class="eyebrow">Votre espace NYAMA</span><h2>Connexion</h2><p class="muted">Entrez vos identifiants pour continuer.</p>
+    <form method="post" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="email">Adresse courriel</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="255" value="{{ request.form.get('email', '') }}">
+      <label for="password">Mot de passe</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="button button-primary button-full" type="submit">Se connecter <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="auth-switch">Pas encore de compte ? <a href="{{ url_for('auth.register') }}">Créer un compte</a></p>
+  </div>
+</section>
+{% endblock %}

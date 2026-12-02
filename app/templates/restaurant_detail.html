@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ restaurant.name }} — NYAMA{% endblock %}
+{% block content %}
+<section class="detail-cover {% if not restaurant.cover_image %}photo-placeholder{% endif %}" {% if restaurant.cover_image %}style="background-image: url('{{ restaurant.cover_image }}')"{% endif %}>
+  <div class="container detail-cover-inner"><a class="back-link" href="{{ url_for('restaurants.index') }}">← Tous les restaurants</a><span class="detail-cover-decoration" aria-hidden="true">✳</span></div>
+</section>
+<section class="container detail-main">
+  <div class="detail-heading">
+    <div><span class="eyebrow">{{ restaurant.cuisine }}</span><h1>{{ restaurant.name }}</h1><p class="detail-address">{{ restaurant.address }}{% if restaurant.phone %}<span>·</span> {{ restaurant.phone }}{% endif %}</p></div>
+    <div class="detail-rating"><strong>★ {{ "%.1f"|format(average_rating or 0) }}</strong><span>{{ reviews|length }} avis</span></div>
+  </div>
+  {% if restaurant.description %}<p class="detail-description">{{ restaurant.description }}</p>{% endif %}
+
+  <div class="detail-grid">
+    <section class="detail-menu">
+      <div class="section-heading compact-heading"><div><span class="eyebrow">À la carte</span><h2>Le menu</h2></div></div>
+      {% for product in products %}
+        <article class="menu-item"><div><span class="menu-category">{{ product.category }}</span><h3>{{ product.name }}</h3>{% if product.description %}<p>{{ product.description }}</p>{% endif %}</div><strong class="menu-price">{{ "%.2f"|format(product.price) }} €</strong></article>
+      {% else %}
+        <div class="empty-inline"><span>Le menu sera bientôt disponible.</span></div>
+      {% endfor %}
+    </section>
+
+    <aside class="detail-aside">
+      <div class="info-card"><span class="eyebrow">L'adresse</span><h3>{{ restaurant.name }}</h3><p>{{ restaurant.address }}</p>{% if restaurant.phone %}<a href="tel:{{ restaurant.phone }}">{{ restaurant.phone }}</a>{% endif %}</div>
+      <div class="info-card info-card-accent"><span class="eyebrow">Un coup de cœur ?</span><h3>Faites découvrir cette adresse.</h3><p>Partagez votre expérience avec la communauté NYAMA.</p><a class="text-link" href="#reviews">Laisser un avis <span aria-hidden="true">↓</span></a></div>
+    </aside>
+  </div>
+</section>
+
+<section class="section section-tinted" id="reviews">
+  <div class="container reviews-layout">
+    <div class="reviews-intro"><span class="eyebrow">La communauté NYAMA</span><h2>Les mots des<br>convives.</h2><div class="big-rating">★ {{ "%.1f"|format(average_rating or 0) }}</div><p>{{ reviews|length }} avis partagé{% if reviews|length != 1 %}s{% endif %}</p></div>
+    <div class="reviews-content">
+      {% if current_user and current_user.role == 'customer' %}
+        <form class="review-form" method="post" action="{{ url_for('restaurants.save_review', restaurant_id=restaurant.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <h3>{{ 'Modifier mon avis' if own_review else 'Racontez votre expérience' }}</h3>
+          <label for="rating">Votre note</label><select id="rating" name="rating" required><option value="">Choisir une note</option>{% for value in range(5, 0, -1) %}<option value="{{ value }}" {% if own_review and own_review.rating == value %}selected{% endif %}>{{ value }} étoile{% if value > 1 %}s{% endif %}</option>{% endfor %}</select>
+          <label for="comment">Votre avis</label><textarea id="comment" name="comment" rows="4" maxlength="2000" required placeholder="Qu'avez-vous aimé ?">{{ own_review.comment if own_review else '' }}</textarea>
+          <button class="button button-primary" type="submit">{{ 'Mettre à jour mon avis' if own_review else 'Publier mon avis' }}</button>
+        </form>
+      {% elif not current_user %}
+        <div class="review-signin"><p>Vous avez découvert cette adresse ? Votre avis compte.</p><a class="button button-primary" href="{{ url_for('auth.login', next=request.path) }}">Connectez-vous pour noter</a></div>
+      {% endif %}
+
+      <div class="review-list">
+        {% for review in reviews %}
+          <article class="review-card"><div class="review-top"><div class="review-avatar">{{ review.user.name[0]|upper }}</div><div><strong>{{ review.user.name }}</strong><span>{{ review.created_at.strftime('%d/%m/%Y') if review.created_at else '' }}</span></div><span class="review-stars" aria-label="{{ review.rating }} sur 5 étoiles">{{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</span></div><p>{{ review.comment }}</p>
+            {% if current_user and (current_user.id == review.user_id or current_user.role == 'admin') %}<form method="post" action="{{ url_for('restaurants.delete_review', review_id=review.id) }}" class="delete-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit" data-confirm="Supprimer cet avis ?">Supprimer mon avis</button></form>{% endif %}
+          </article>
+        {% else %}
+          <div class="empty-inline"><span>Aucun avis pour le moment. Soyez le premier à partager votre expérience.</span></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

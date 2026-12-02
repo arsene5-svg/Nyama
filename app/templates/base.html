@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5eee4">
+  <title>{% block title %}NYAMA — La table près de vous{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav container" aria-label="Navigation principale">
+      <a class="brand" href="{{ url_for('main.index') }}" aria-label="NYAMA, accueil">
+        <span class="brand-mark">N</span><span>NYAMA<span class="brand-dot">.</span></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Ouvrir le menu">☰</button>
+      <div class="nav-links" id="nav-links">
+        <a href="{{ url_for('restaurants.index') }}">Restaurants</a>
+        {% if current_user %}
+          <a href="{{ url_for('dashboard.index') }}">Mon espace</a>
+          <span class="nav-user">{{ current_user.name }}</span>
+          <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="button button-quiet button-small" type="submit">Déconnexion</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}">Connexion</a>
+          <a class="button button-primary button-small" href="{{ url_for('auth.register') }}">Créer un compte</a>
+        {% endif %}
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <div class="container flash-stack" aria-live="polite">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}" role="status">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="brand brand-light" href="{{ url_for('main.index') }}"><span class="brand-mark">N</span><span>NYAMA<span class="brand-dot">.</span></span></a>
+      <p>Les bonnes tables méritent d'être découvertes.</p>
+      <a href="{{ url_for('restaurants.index') }}">Explorer les restaurants</a>
+      <span class="footer-copy">© {{ current_year }} NYAMA</span>
+    </div>
+  </footer>
+</body>
+</html>
