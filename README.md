@@ -118,7 +118,7 @@ Base SQLite
 
 ### Architecture de demarrage
 
-`app.py` cree l'application par `create_app()`. Cette fonction :
+`app/__init__.py` cree l'application par `create_app()`. Cette fonction :
 
 1. Charge la configuration depuis `config.py`.
 2. Cree le dossier `instance/`.
@@ -148,7 +148,7 @@ Base SQLite
 
 ```text
 Nyama/
-|-- app.py                         # Point d'entree de l'application
+|-- index.py                       # Point d'entree (Vercel / execution directe)
 |-- config.py                      # Configuration Flask et SQLite
 |-- requirements.txt               # Dependances Python
 |-- README.md                      # Documentation du projet

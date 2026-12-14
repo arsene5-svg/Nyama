@@ -19,3 +19,4 @@ class Review(db.Model):
 
     user = db.relationship("User", back_populates="reviews")
     restaurant = db.relationship("Restaurant", back_populates="reviews")
+print()
